@@ -389,7 +389,7 @@ router.put('/:id', protect, staff, handleUpload, async (req, res) => {
     if (id.startsWith('reg-aadhar-')) {
       const userId = id.replace('reg-aadhar-', '');
       const user = (mongoose.Types.ObjectId.isValid(userId) ? await User.findById(userId) : null)
-        || await User.findOne({ id: userId });
+        || await User.findOne({ memberId: userId });
       if (!user) {
         return res.status(404).json({ success: false, message: 'User not found' });
       }
@@ -438,7 +438,7 @@ router.put('/:id', protect, staff, handleUpload, async (req, res) => {
     if (id.startsWith('reg-pan-')) {
       const userId = id.replace('reg-pan-', '');
       const user = (mongoose.Types.ObjectId.isValid(userId) ? await User.findById(userId) : null)
-        || await User.findOne({ id: userId });
+        || await User.findOne({ memberId: userId });
       if (!user) {
         return res.status(404).json({ success: false, message: 'User not found' });
       }
@@ -483,7 +483,7 @@ router.put('/:id', protect, staff, handleUpload, async (req, res) => {
       });
     }
 
-    const existing = await CustomerDocument.findOne({ id });
+    const existing = mongoose.Types.ObjectId.isValid(id) ? await CustomerDocument.findById(id) : null;
     if (!existing) {
       return res.status(404).json({ success: false, message: 'Document not found' });
     }

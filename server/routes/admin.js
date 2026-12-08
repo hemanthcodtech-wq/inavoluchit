@@ -103,17 +103,17 @@ router.post(
       }
 
       const cleanPhone = phone.trim();
-      const cleanEmail = (email && email.trim()) 
-        ? email.trim().toLowerCase() 
-        : `${cleanPhone.replace(/\D/g, '')}@inavoluchits.com`;
+      const cleanEmail = (email && email.trim()) ? email.trim().toLowerCase() : undefined;
 
-      // Check email uniqueness
-      const userExists = await User.findOne({ email: cleanEmail });
-      if (userExists) {
-        return res.status(400).json({ success: false, message: `A user with email "${cleanEmail}" already exists.` });
+      // Check email uniqueness only if provided
+      if (cleanEmail) {
+        const userExists = await User.findOne({ email: cleanEmail });
+        if (userExists) {
+          return res.status(400).json({ success: false, message: `A user with email "${cleanEmail}" already exists.` });
+        }
       }
 
-      // Check phone uniqueness
+      // Check phone duplication
       const phoneExists = await User.findOne({ phone: cleanPhone });
       if (phoneExists) {
         return res.status(400).json({ success: false, message: `A user with mobile number "${cleanPhone}" already exists.` });
@@ -134,7 +134,7 @@ router.post(
       const newUser = await User.create({
           memberId,
           name: name.trim(),
-          email: cleanEmail,
+          ...(cleanEmail ? { email: cleanEmail } : {}),
           password: hashedPassword,
           phone: cleanPhone,
           whatsappNumber: whatsappNumber ? whatsappNumber.trim() : cleanPhone,
@@ -234,7 +234,6 @@ router.get('/users/approved', protect, admin, async (req, res) => {
 router.post('/users/:id/revoke', protect, admin, async (req, res) => {
   try {
     const user = (mongoose.Types.ObjectId.isValid(req.params.id) ? await User.findById(req.params.id) : null)
-      || await User.findOne({ id: req.params.id })
       || await User.findOne({ memberId: req.params.id });
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
@@ -255,7 +254,6 @@ router.delete('/users/:id', protect, admin, async (req, res) => {
   try {
     const userId = req.params.id;
     const user = (mongoose.Types.ObjectId.isValid(userId) ? await User.findById(userId) : null)
-      || await User.findOne({ id: userId })
       || await User.findOne({ memberId: userId });
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
@@ -305,7 +303,6 @@ router.post('/users/:id/verify', protect, admin, async (req, res) => {
     }
 
     const user = (mongoose.Types.ObjectId.isValid(req.params.id) ? await User.findById(req.params.id) : null)
-      || await User.findOne({ id: req.params.id })
       || await User.findOne({ memberId: req.params.id });
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
@@ -394,36 +391,46 @@ router.put('/users/:id/edit', protect, admin, async (req, res) => {
       securityType, securityValue, securityVerificationStatus, securityRemarks
     } = req.body;
 
-    const existingUser = await User.findOne({ id });
+    const existingUser = (mongoose.Types.ObjectId.isValid(id) ? await User.findById(id) : null)
+      || await User.findOne({ memberId: id });
     if (!existingUser) {
       return res.status(404).json({ success: false, message: 'User not found.' });
     }
 
-    // Uniqueness checks
-    if (email && email.trim().toLowerCase() !== existingUser.email) {
-      const emailTaken = await User.findOne({ email: email.trim().toLowerCase(), _id: { $ne: id } });
-      if (emailTaken) {
-        return res.status(400).json({ success: false, message: `Email "${email.trim()}" is already used by another user.` });
+    const updateData = {};
+    const unsetData = {};
+
+    // Email uniqueness & optional clearing
+    if (email !== undefined) {
+      const trimmedEmail = email ? email.trim().toLowerCase() : '';
+      if (trimmedEmail) {
+        if (trimmedEmail !== (existingUser.email || '').toLowerCase()) {
+          const emailTaken = await User.findOne({ email: trimmedEmail, _id: { $ne: existingUser._id } });
+          if (emailTaken) {
+            return res.status(400).json({ success: false, message: `Email "${email.trim()}" is already used by another user.` });
+          }
+        }
+        updateData.email = trimmedEmail;
+      } else {
+        unsetData.email = 1;
       }
     }
 
     if (phone && phone.trim() !== existingUser.phone) {
-      const phoneTaken = await User.findOne({ phone: phone.trim(), _id: { $ne: id } });
+      const phoneTaken = await User.findOne({ phone: phone.trim(), _id: { $ne: existingUser._id } });
       if (phoneTaken) {
         return res.status(400).json({ success: false, message: `Phone "${phone.trim()}" is already used by another user.` });
       }
     }
 
     if (memberId && memberId.trim() !== (existingUser.memberId || '')) {
-      const memberIdTaken = await User.findOne({ memberId: memberId.trim(), _id: { $ne: id } });
+      const memberIdTaken = await User.findOne({ memberId: memberId.trim(), _id: { $ne: existingUser._id } });
       if (memberIdTaken) {
         return res.status(400).json({ success: false, message: `Member ID "${memberId.trim()}" is already assigned to another user.` });
       }
     }
 
-    const updateData = {};
     if (name !== undefined) updateData.name = name.trim();
-    if (email !== undefined) updateData.email = email.trim().toLowerCase();
     if (phone !== undefined) updateData.phone = phone.trim();
     if (whatsappNumber !== undefined) updateData.whatsappNumber = whatsappNumber.trim() || null;
     if (memberId !== undefined) updateData.memberId = memberId.trim() || null;
@@ -443,13 +450,13 @@ router.put('/users/:id/edit', protect, admin, async (req, res) => {
     if (nomineePhone !== undefined) updateData.nomineePhone = nomineePhone ? nomineePhone.trim() : null;
     if (nomineeDob !== undefined) updateData.nomineeDob = nomineeDob || null;
     if (nomineeType !== undefined) updateData.nomineeType = nomineeType || 'Primary';
-    if (nomineeAddress !== undefined) updateData.nomineeAddress = nomineeAddress || null;
-    if (nomineeRemarks !== undefined) updateData.nomineeRemarks = nomineeRemarks || null;
+    if (nomineeAddress !== undefined) updateData.nomineeAddress = nomineeAddress ? nomineeAddress.trim() : null;
+    if (nomineeRemarks !== undefined) updateData.nomineeRemarks = nomineeRemarks ? nomineeRemarks.trim() : null;
     if (guarantorRequired !== undefined) updateData.guarantorRequired = guarantorRequired || 'No';
-    if (guarantorName !== undefined) updateData.guarantorName = guarantorName || null;
-    if (guarantorRelationship !== undefined) updateData.guarantorRelationship = guarantorRelationship || null;
-    if (guarantorPhone !== undefined) updateData.guarantorPhone = guarantorPhone || null;
-    if (guarantorAddress !== undefined) updateData.guarantorAddress = guarantorAddress || null;
+    if (guarantorName !== undefined) updateData.guarantorName = guarantorName ? guarantorName.trim() : null;
+    if (guarantorRelationship !== undefined) updateData.guarantorRelationship = guarantorRelationship ? guarantorRelationship.trim() : null;
+    if (guarantorPhone !== undefined) updateData.guarantorPhone = guarantorPhone ? guarantorPhone.trim() : null;
+    if (guarantorAddress !== undefined) updateData.guarantorAddress = guarantorAddress ? guarantorAddress.trim() : null;
     if (guarantorKycStatus !== undefined) updateData.guarantorKycStatus = guarantorKycStatus || null;
     if (securityType !== undefined) updateData.securityType = securityType || null;
     if (securityValue !== undefined) updateData.securityValue = securityValue || null;
@@ -457,9 +464,14 @@ router.put('/users/:id/edit', protect, admin, async (req, res) => {
     if (securityRemarks !== undefined) updateData.securityRemarks = securityRemarks || null;
     if (req.body.profileImgUrl !== undefined) updateData.profileImgUrl = req.body.profileImgUrl || null;
 
-    const updatedUser = await User.findByIdAndUpdate(id, updateData, { new: true });
+    const updateQuery = {};
+    if (Object.keys(updateData).length > 0) updateQuery.$set = updateData;
+    if (Object.keys(unsetData).length > 0) updateQuery.$unset = unsetData;
 
-    res.json({ success: true, message: `User "${updatedUser.name}" updated successfully.`, data: updatedUser });
+    const updatedUserDoc = await User.findByIdAndUpdate(existingUser._id, updateQuery, { new: true });
+    const updatedUser = updatedUserDoc ? { ...updatedUserDoc.toObject({ virtuals: true }), id: updatedUserDoc._id.toString() } : null;
+
+    res.json({ success: true, message: `User "${updatedUser?.name}" updated successfully.`, data: updatedUser, user: updatedUser });
   } catch (error) {
     console.error('Error editing user:', error);
     res.status(500).json({ success: false, message: error.message || 'Server error editing user.' });
@@ -481,7 +493,8 @@ router.put(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const user = await User.findOne({ id });
+      const user = (mongoose.Types.ObjectId.isValid(id) ? await User.findById(id) : null)
+        || await User.findOne({ memberId: id });
       if (!user) {
         return res.status(404).json({ success: false, message: 'User not found' });
       }
@@ -504,7 +517,7 @@ router.put(
         return res.status(400).json({ success: false, message: 'Please select a profile picture, Aadhar, or PAN image to upload.' });
       }
 
-      const updatedUser = await User.findByIdAndUpdate(id, updateData, { new: true });
+      const updatedUser = await User.findByIdAndUpdate(user._id, updateData, { new: true });
 
       res.json({
         success: true,
@@ -529,7 +542,8 @@ router.delete('/users/:id/documents/:docType', protect, staff, async (req, res) 
       return res.status(400).json({ success: false, message: 'Invalid document type. Specify aadhar or pan.' });
     }
 
-    const user = await User.findOne({ id });
+    const user = (mongoose.Types.ObjectId.isValid(id) ? await User.findById(id) : null)
+      || await User.findOne({ memberId: id });
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
@@ -551,7 +565,7 @@ router.delete('/users/:id/documents/:docType', protect, staff, async (req, res) 
       updateData.panPublicId = null;
     }
 
-    const updatedUser = await User.findByIdAndUpdate(id, updateData, { new: true });
+    const updatedUser = await User.findByIdAndUpdate(user._id, updateData, { new: true });
 
     res.json({
       success: true,
@@ -726,7 +740,6 @@ router.get('/users-records/:userId', protect, staff, async (req, res) => {
   try {
     const { userId } = req.params;
     const user = (mongoose.Types.ObjectId.isValid(userId) ? await User.findById(userId) : null)
-      || await User.findOne({ id: userId })
       || await User.findOne({ memberId: userId });
 
     if (!user) {
@@ -1198,8 +1211,7 @@ router.post('/chits/:chitId/mark-paid', protect, staff, upload.single('proof'), 
     const paidAmt = Number(amount);
 
     // Verify chit exists
-    const chit = (mongoose.Types.ObjectId.isValid(chitId) ? await Chit.findById(chitId) : null)
-      || await Chit.findOne({ id: chitId });
+    const chit = (mongoose.Types.ObjectId.isValid(chitId) ? await Chit.findById(chitId) : null);
     if (!chit) {
       return res.status(404).json({ success: false, message: 'Chit scheme not found.' });
     }
@@ -1210,7 +1222,6 @@ router.post('/chits/:chitId/mark-paid', protect, staff, upload.single('proof'), 
 
     // Verify user exists
     const user = (mongoose.Types.ObjectId.isValid(userId) ? await User.findById(userId) : null)
-      || await User.findOne({ id: userId })
       || await User.findOne({ memberId: userId });
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found.' });
@@ -1550,8 +1561,7 @@ router.post('/employees', protect, admin, async (req, res) => {
 // @access  Private/Admin
 router.delete('/employees/:id', protect, admin, async (req, res) => {
   try {
-    const employee = (mongoose.Types.ObjectId.isValid(req.params.id) ? await User.findById(req.params.id) : null)
-      || await User.findOne({ id: req.params.id });
+    const employee = (mongoose.Types.ObjectId.isValid(req.params.id) ? await User.findById(req.params.id) : null);
     if (!employee || employee.role !== 'employee') {
       return res.status(404).json({ success: false, message: 'Employee not found' });
     }
@@ -1572,8 +1582,7 @@ router.put('/chits/:chitId/assign', protect, admin, async (req, res) => {
     const { employeeId } = req.body; // Can be null to unassign
     
     if (employeeId) {
-      const employee = (mongoose.Types.ObjectId.isValid(employeeId) ? await User.findById(employeeId) : null)
-        || await User.findOne({ id: employeeId });
+      const employee = (mongoose.Types.ObjectId.isValid(employeeId) ? await User.findById(employeeId) : null);
       if (!employee || employee.role !== 'employee') {
         return res.status(400).json({ success: false, message: 'Invalid employee ID' });
       }

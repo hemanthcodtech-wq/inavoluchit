@@ -16,6 +16,20 @@ const connectDB = async (retryCount = 0) => {
       family: 4
     });
     console.log(`MongoDB Connected: ${conn.connection.host}`);
+
+    // Ensure User email index is sparse so optional/missing emails don't trigger duplicate key errors
+    try {
+      const usersCol = conn.connection.db.collection('users');
+      const indexes = await usersCol.indexes();
+      const emailIdx = indexes.find(idx => idx.name === 'email_1');
+      if (emailIdx && !emailIdx.sparse) {
+        await usersCol.dropIndex('email_1');
+        await usersCol.createIndex({ email: 1 }, { unique: true, sparse: true });
+        console.log('Migrated users.email_1 index to sparse unique.');
+      }
+    } catch (idxErr) {
+      console.warn('Note checking users email index:', idxErr.message);
+    }
   } catch (error) {
     console.error(`Database Connection Error: ${error.message}`);
     if (retryCount < 5) {

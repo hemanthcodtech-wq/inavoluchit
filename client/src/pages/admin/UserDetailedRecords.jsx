@@ -270,7 +270,7 @@ const UserDetailedRecords = () => {
       nomineeName: u.nomineeName || '',
       nomineeRelationship: u.nomineeRelationship || '',
       nomineePhone: u.nomineePhone || '',
-      nomineeDob: u.nomineeDob || '',
+      nomineeDob: u.nomineeDob ? String(u.nomineeDob).split('T')[0] : '',
       nomineeType: u.nomineeType || 'Primary',
       nomineeAddress: u.nomineeAddress || '',
       nomineeRemarks: u.nomineeRemarks || '',
@@ -1413,6 +1413,12 @@ const UserDetailedRecords = () => {
                   <span style={{ color: '#64748b', display: 'block', fontSize: '0.78rem' }}>Nominee Address:</span>
                   <span style={{ fontWeight: 600 }}>{user.nomineeAddress || 'Same as member address'}</span>
                 </div>
+                {user.nomineeRemarks && (
+                  <div style={{ marginTop: '0.15rem' }}>
+                    <span style={{ color: '#64748b', display: 'block', fontSize: '0.78rem' }}>Nominee Remarks:</span>
+                    <span style={{ fontWeight: 500 }}>{user.nomineeRemarks}</span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -3938,12 +3944,12 @@ const UserDetailedRecords = () => {
                     />
                   </div>
                   <div>
-                    <label style={{ fontSize: '0.74rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.2rem' }}>Email Address *</label>
+                    <label style={{ fontSize: '0.74rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.2rem' }}>Email Address (Optional)</label>
                     <input
                       type="email"
-                      required
                       value={editFormData.email || ''}
                       onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+                      placeholder="Optional email address"
                       style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1.5px solid #cbd5e1', fontSize: '0.84rem' }}
                     />
                   </div>
@@ -4020,6 +4026,46 @@ const UserDetailedRecords = () => {
                       style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1.5px solid #cbd5e1', fontSize: '0.84rem' }}
                     />
                   </div>
+                  <div>
+                    <label style={{ fontSize: '0.74rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.2rem' }}>Nominee Type</label>
+                    <select
+                      value={editFormData.nomineeType || 'Primary'}
+                      onChange={(e) => setEditFormData({ ...editFormData, nomineeType: e.target.value })}
+                      style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1.5px solid #cbd5e1', fontSize: '0.84rem', backgroundColor: '#fff' }}
+                    >
+                      <option value="Primary">Primary</option>
+                      <option value="Secondary">Secondary</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '0.74rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.2rem' }}>Nominee DOB</label>
+                    <input
+                      type="date"
+                      value={editFormData.nomineeDob ? String(editFormData.nomineeDob).split('T')[0] : ''}
+                      onChange={(e) => setEditFormData({ ...editFormData, nomineeDob: e.target.value })}
+                      style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1.5px solid #cbd5e1', fontSize: '0.84rem' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '0.74rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.2rem' }}>Nominee Remarks</label>
+                    <input
+                      type="text"
+                      value={editFormData.nomineeRemarks || ''}
+                      onChange={(e) => setEditFormData({ ...editFormData, nomineeRemarks: e.target.value })}
+                      placeholder="Optional notes"
+                      style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1.5px solid #cbd5e1', fontSize: '0.84rem' }}
+                    />
+                  </div>
+                </div>
+                <div style={{ marginTop: '0.75rem' }}>
+                  <label style={{ fontSize: '0.74rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.2rem' }}>Nominee Address</label>
+                  <input
+                    type="text"
+                    value={editFormData.nomineeAddress || ''}
+                    onChange={(e) => setEditFormData({ ...editFormData, nomineeAddress: e.target.value })}
+                    placeholder="Same as member or nominee residential address"
+                    style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1.5px solid #cbd5e1', fontSize: '0.84rem' }}
+                  />
                 </div>
               </div>
 

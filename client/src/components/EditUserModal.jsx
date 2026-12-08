@@ -86,9 +86,9 @@ const EditUserModal = ({ isOpen, onClose, user, onUserUpdated }) => {
       setAadharNumber(user.aadharNumber || '');
 
       setNomineeName(user.nomineeName || '');
-      setNomineeRelationship(user.nomineeRelationship || 'Spouse');
+      setNomineeRelationship(user.nomineeRelationship || '');
       setNomineePhone(user.nomineePhone || '');
-      setNomineeDob(user.nomineeDob ? user.nomineeDob.split('T')[0] : '');
+      setNomineeDob(user.nomineeDob ? String(user.nomineeDob).split('T')[0] : '');
       setNomineeType(user.nomineeType || 'Primary');
       setNomineeAddress(user.nomineeAddress || '');
       setNomineeRemarks(user.nomineeRemarks || '');
@@ -164,7 +164,8 @@ const EditUserModal = ({ isOpen, onClose, user, onUserUpdated }) => {
         securityRemarks
       };
 
-      const res = await fetch(`${API_URL}/admin/users/${user.id}/edit`, {
+      const targetUserId = user.id || user._id;
+      const res = await fetch(`${API_URL}/admin/users/${targetUserId}/edit`, {
         method: 'PUT',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -176,7 +177,7 @@ const EditUserModal = ({ isOpen, onClose, user, onUserUpdated }) => {
       const data = await res.json();
       if (data.success) {
         setSuccess('User details updated successfully!');
-        if (onUserUpdated) onUserUpdated(data.user);
+        if (onUserUpdated) onUserUpdated(data.data || data.user);
         setTimeout(() => {
           onClose();
         }, 1200);
@@ -418,11 +419,12 @@ const EditUserModal = ({ isOpen, onClose, user, onUserUpdated }) => {
                 </div>
 
                 <div>
-                  <label style={labelStyle}>Email Address</label>
+                  <label style={labelStyle}>Email Address (Optional)</label>
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Optional email address"
                     style={inputStyle}
                   />
                 </div>
@@ -557,20 +559,26 @@ const EditUserModal = ({ isOpen, onClose, user, onUserUpdated }) => {
 
                 <div>
                   <label style={labelStyle}>Relationship with Member</label>
-                  <select
+                  <input
+                    type="text"
+                    list="edit-nominee-relationship-options"
                     value={nomineeRelationship}
                     onChange={(e) => setNomineeRelationship(e.target.value)}
+                    placeholder="e.g. Spouse, Father, Mother, Son"
                     style={inputStyle}
-                  >
-                    <option value="Spouse">Spouse</option>
-                    <option value="Father">Father</option>
-                    <option value="Mother">Mother</option>
-                    <option value="Son">Son</option>
-                    <option value="Daughter">Daughter</option>
-                    <option value="Brother">Brother</option>
-                    <option value="Sister">Sister</option>
-                    <option value="Other">Other</option>
-                  </select>
+                  />
+                  <datalist id="edit-nominee-relationship-options">
+                    <option value="Spouse" />
+                    <option value="Wife" />
+                    <option value="Husband" />
+                    <option value="Father" />
+                    <option value="Mother" />
+                    <option value="Son" />
+                    <option value="Daughter" />
+                    <option value="Brother" />
+                    <option value="Sister" />
+                    <option value="Other" />
+                  </datalist>
                 </div>
 
                 <div>
@@ -611,6 +619,18 @@ const EditUserModal = ({ isOpen, onClose, user, onUserUpdated }) => {
                     type="text"
                     value={nomineeAddress}
                     onChange={(e) => setNomineeAddress(e.target.value)}
+                    placeholder="Nominee residential address"
+                    style={inputStyle}
+                  />
+                </div>
+
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label style={labelStyle}>Nominee Remarks (Optional)</label>
+                  <input
+                    type="text"
+                    value={nomineeRemarks}
+                    onChange={(e) => setNomineeRemarks(e.target.value)}
+                    placeholder="Any additional notes about the nominee"
                     style={inputStyle}
                   />
                 </div>

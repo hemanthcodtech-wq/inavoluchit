@@ -250,9 +250,9 @@ const SystemRecords = () => {
 
   // Filters
   const filteredUsers = usersRecords.filter(record => 
-    record.user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    record.user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    record.user.phone.includes(searchQuery)
+    (record.user?.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (record.user?.email || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (record.user?.phone || '').includes(searchQuery)
   );
 
   const filteredChits = chitsRecords.filter(record => 
@@ -700,7 +700,7 @@ const SystemRecords = () => {
                             {record.user.name}
                           </h3>
                           <p style={{ fontSize: '0.82rem', color: '#6b7280', margin: '0.2rem 0 0 0' }}>
-                            Email: {record.user.email} | Phone: {record.user.phone || 'N/A'}
+                            {record.user.email ? `Email: ${record.user.email} | ` : ''}Phone: {record.user.phone || 'N/A'}
                           </p>
                         </div>
                       </div>

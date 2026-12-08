@@ -846,12 +846,12 @@ const AdminUserRegistrationModal = ({ isOpen, onClose, onUserCreated }) => {
                     </div>
 
                     <div>
-                      <label style={labelStyle}>Official Email Address (Optional / Auto-Gen)</label>
+                      <label style={labelStyle}>Official Email Address (Optional)</label>
                       <input
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="member@example.com"
+                        placeholder="member@example.com (optional)"
                         style={inputStyle}
                       />
                     </div>

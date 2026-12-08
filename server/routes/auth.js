@@ -135,14 +135,14 @@ router.post(
       }
 
       const cleanPhone = phone.trim();
-      const cleanEmail = (email && email.trim()) 
-        ? email.trim().toLowerCase() 
-        : `${cleanPhone.replace(/\D/g, '')}@inavoluchits.com`;
+      const cleanEmail = (email && email.trim()) ? email.trim().toLowerCase() : undefined;
 
-      // Check if user already exists with email
-      const userExists = await User.findOne({ email: cleanEmail });
-      if (userExists) {
-        return res.status(400).json({ success: false, message: 'A user already exists with this email address.' });
+      // Check if user already exists with email (only when provided)
+      if (cleanEmail) {
+        const userExists = await User.findOne({ email: cleanEmail });
+        if (userExists) {
+          return res.status(400).json({ success: false, message: 'A user already exists with this email address.' });
+        }
       }
 
       // Check phone duplication
@@ -167,7 +167,7 @@ router.post(
       const user = await User.create({
           memberId,
           name: name.trim(),
-          email: cleanEmail,
+          ...(cleanEmail ? { email: cleanEmail } : {}),
           password: hashedPassword,
           phone: cleanPhone,
           whatsappNumber: whatsappNumber ? whatsappNumber.trim() : cleanPhone,

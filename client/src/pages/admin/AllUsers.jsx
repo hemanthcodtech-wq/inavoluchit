@@ -64,7 +64,7 @@ const AllUsers = () => {
   const handleDeleteUser = async (user) => {
     if (!user || !user.id) return;
     const confirmDelete = window.confirm(
-      `Are you sure you want to permanently delete member "${user.name}" (${user.email})?\n\nThis will remove their user account, KYC documents, and all associated chit records.`
+      `Are you sure you want to permanently delete member "${user.name}" (${user.email || user.phone || user.memberId || 'No email'})?\n\nThis will remove their user account, KYC documents, and all associated chit records.`
     );
     if (!confirmDelete) return;
 
@@ -699,10 +699,12 @@ const AllUsers = () => {
                         marginTop: '0.35rem',
                         flexWrap: 'wrap'
                       }}>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', wordBreak: 'break-all' }}>
-                          <Mail size={13} color="#9ca3af" />
-                          {user.email}
-                        </span>
+                        {user.email && (
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', wordBreak: 'break-all' }}>
+                            <Mail size={13} color="#9ca3af" />
+                            {user.email}
+                          </span>
+                        )}
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', whiteSpace: 'nowrap' }}>
                           <Phone size={13} color="#9ca3af" />
                           {user.phone || 'No phone'}
